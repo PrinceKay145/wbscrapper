@@ -1,87 +1,165 @@
-# WBScrapper
+# 🛒 WBScrapper - Wildberries Product Analytics
 
-A web scraping application with a React frontend and Python backend.
+_[Русская версия ниже](#russian-version)_
+
+## Overview
+
+A full-stack web application for analyzing Wildberries products with scraping capabilities and interactive data visualization.
+
+**Tech Stack:** React + TypeScript, FastAPI, PostgreSQL, Docker, Tailwind CSS
+
+## Features
+
+- 🔍 **Product Scraping** - Parse Wildberries products by category
+- 📊 **Interactive Charts** - Price distribution and discount vs rating analysis
+- 🎛️ **Advanced Filters** - Filter by price, rating, reviews with sorting
+- 📱 **Responsive UI** - Modern interface with Russian localization
+- 🚀 **REST API** - Auto-generated documentation with Swagger
+
+## Quick Start
+
+### Prerequisites
+
+- Docker & Docker Compose
+- Node.js 16+
+
+### 1. Clone & Setup
+
+```bash
+git clone <repo-url>
+cd WBScrapper
+```
+
+### 2. Start Backend + Database
+
+```bash
+docker-compose up
+```
+
+### 3. Start Frontend
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+### 4. Open Application
+
+- **Frontend**: http://localhost:3000
+- **API Docs**: http://localhost:8000/docs
+
+## API Usage
+
+```bash
+# Scrape products
+POST /api/scrape/ {"category": "smartphones"}
+
+# Get filtered products
+GET /api/products/?min_price=5000&min_rating=4.0&sort_by=price
+
+# Get statistics
+GET /api/products/stats/
+```
 
 ## Project Structure
 
 ```
 WBScrapper/
-├── backend/           # Python backend code
-├── frontend/          # React frontend code
-└── README.md          # This file
+├── docker-compose.yml     # Backend + DB orchestration
+├── backend/               # FastAPI + PostgreSQL
+│   ├── main.py           # API application
+│   ├── scraper.py        # Wildberries scraper
+│   └── models.py         # Database models
+└── frontend/             # React + TypeScript
+    ├── src/App.tsx       # Main component
+    └── package.json      # Dependencies
 ```
 
-## Getting Started
+---
 
-### Prerequisites
+## Russian Version
 
-- Node.js (v14 or later)
-- Python (3.8 or later)
-- npm or yarn
+## Обзор
 
-### Installation
+Полнофункциональное веб-приложение для анализа товаров Wildberries с возможностью парсинга и интерактивной визуализацией данных.
 
-1. Clone the repository:
+**Технологии:** React + TypeScript, FastAPI, PostgreSQL, Docker, Tailwind CSS
 
-   ```bash
-   git clone https://github.com/your-username/WBScrapper.git
-   cd WBScrapper
-   ```
+## Возможности
 
-2. Set up the backend:
+- 🔍 **Парсинг товаров** - Сбор данных о товарах Wildberries по категориям
+- 📊 **Интерактивные диаграммы** - Анализ распределения цен и зависимости скидок от рейтинга
+- 🎛️ **Продвинутые фильтры** - Фильтрация по цене, рейтингу, отзывам с сортировкой
+- 📱 **Отзывчивый интерфейс** - Современный дизайн с русской локализацией
+- 🚀 **REST API** - Автогенерируемая документация через Swagger
 
-   ```bash
-   cd backend
-   python -m venv venv
-   source venv/bin/activate  # On Windows use `venv\Scripts\activate`
-   pip install -r requirements.txt
-   ```
+## Быстрый запуск
 
-3. Set up the frontend:
-   ```bash
-   cd ../frontend
-   npm install
-   # or
-   yarn install
-   ```
+### Требования
 
-### Running the Application
+- Docker и Docker Compose
+- Node.js 16+
 
-1. Start the backend server:
+### 1. Клонирование и настройка
 
-   ```bash
-   cd backend
-   source venv/bin/activate  # If not already activated
-   python app.py  # or whatever your main backend file is called
-   ```
+```bash
+git clone <repo-url>
+cd WBScrapper
+```
 
-2. In a new terminal, start the frontend:
+### 2. Запуск Backend + База данных
 
-   ```bash
-   cd frontend
-   npm start
-   # or
-   yarn start
-   ```
+```bash
+docker-compose up
+```
 
-3. Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+### 3. Запуск Frontend
 
-## Available Scripts
+```bash
+cd frontend
+npm install
+npm start
+```
 
-In the frontend directory, you can run:
+### 4. Открыть приложение
 
-- `npm start` or `yarn start` - Runs the app in development mode
-- `npm test` or `yarn test` - Launches the test runner
-- `npm run build` or `yarn build` - Builds the app for production
+- **Интерфейс**: http://localhost:3000
+- **API документация**: http://localhost:8000/docs
 
-## Contributing
+## Использование API
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+```bash
+# Парсинг товаров
+POST /api/scrape/ {"category": "смартфоны"}
 
-## License
+# Получение отфильтрованных товаров
+GET /api/products/?min_price=5000&min_rating=4.0&sort_by=price
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+# Получение статистики
+GET /api/products/stats/
+```
+
+## Структура проекта
+
+```
+WBScrapper/
+├── docker-compose.yml     # Оркестрация Backend + БД
+├── backend/               # FastAPI + PostgreSQL
+│   ├── main.py           # API приложение
+│   ├── scraper.py        # Парсер Wildberries
+│   └── models.py         # Модели базы данных
+└── frontend/             # React + TypeScript
+    ├── src/App.tsx       # Главный компонент
+    └── package.json      # Зависимости
+```
+
+---
+
+## Author / Автор
+
+**Ridwan A. Adebayo**
+
+- GitHub: [@PrinceKay145](https://github.com/PrinceKay145)
+- LinkedIn: [princekay145](https://www.linkedin.com/in/princekay145/)
+- Email: princekay145@gmail.com
