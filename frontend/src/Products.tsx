@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Star } from 'lucide-react';
 import { Column, columns, discount, money, number, Product, Sort, sortProducts } from './analytics';
 
@@ -6,7 +6,7 @@ const keys = Object.keys(columns) as Column[];
 
 type Props = { products: Product[]; sort: Sort; setSort: (value: Sort) => void };
 
-export default function Products({ products, sort, setSort }: Props) {
+export default memo(function Products({ products, sort, setSort }: Props) {
   const rows = useMemo(() => sortProducts(products, sort), [products, sort]);
   const Direction = sort.descending ? ArrowDown : ArrowUp;
   function changeSort(column: Column) {
@@ -49,4 +49,4 @@ export default function Products({ products, sort, setSort }: Props) {
       })}</tbody>
     </table>
   </>;
-}
+});
