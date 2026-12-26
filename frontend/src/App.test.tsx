@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
-import { demoProducts, emptyFilters, filterProducts, normalize, sortProducts, summarize } from './analytics';
+import { createProductSelector, demoProducts, emptyFilters, filterProducts, normalize, sortProducts, summarize } from './analytics';
 
 const request = jest.fn();
 const response = (products = demoProducts) => ({ ok: true, json: async () => products });
@@ -117,4 +117,28 @@ test('missing values stay unknown, sort last and never appear as free offers', (
   expect(filterProducts(products, { ...emptyFilters, max: '100' })).toEqual([]);
   expect(summarize(products)).toMatchObject({ avgPrice: 120000, avgRating: 4.8, reviews: 1250 });
   expect(summarize([missing])).toMatchObject({ avgPrice: null, avgRating: null, reviews: 0 });
+});
+
+test('only unchanged selections reuse the table and chart inputs', () => {
+  const products = demoProducts.slice(0, 2);
+  const select = createProductSelector(products);
+  expect(select({ ...emptyFilters, min: '90000' })).toBe(products);
+  const first = select({ ...emptyFilters, search: 'iph' });
+  expect(first).toEqual([products[0]]);
+  expect(select({ ...emptyFilters, search: 'iPhone' })).toBe(first);
+  expect(select({ ...emptyFilters, search: 'Samsung' })).toEqual([products[1]]);
+  expect(select(emptyFilters)).toEqual(products);
+});
+
+test('refresh replaces the previous selection even when IDs are unchanged', async () => {
+  const original = demoProducts[0];
+  request.mockResolvedValueOnce(response([original]))
+    .mockResolvedValueOnce(response([{ ...original, price: 123456 }]));
+  render(<App demo={false} />);
+  await screen.findByText(original.name);
+  change(/Поиск/, 'iphone');
+  userEvent.click(button('Обновить товары'));
+  expect(await screen.findByText('123 456 ₽', { selector: 'b' })).toBeInTheDocument();
+  expect(screen.getByRole('table')).toHaveTextContent('123 456 ₽');
+  expect(request).toHaveBeenCalledTimes(2);
 });

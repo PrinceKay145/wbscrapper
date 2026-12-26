@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { ChartNoAxesColumn, Plus, RefreshCw, Search, X } from 'lucide-react';
-import { demoProducts, emptyFilters, filterProducts, money, normalize, number, Product, Sort, summarize } from './analytics';
+import { createProductSelector, demoProducts, emptyFilters, money, normalize, number, Product, Sort, summarize } from './analytics';
 import Charts from './Charts';
 import Products from './Products';
 import './App.css';
@@ -67,7 +67,8 @@ export default function App({ demo = process.env.REACT_APP_DEMO === 'true' }: { 
     }
   }
 
-  const results = useMemo(() => filterProducts(products, filters), [products, filters]);
+  const select = useMemo(() => createProductSelector(products), [products]);
+  const results = useMemo(() => select(filters), [select, filters]);
   const stats = useMemo(() => summarize(results), [results]);
   const active = Object.values(filters).some(Boolean);
   const invalidRange = filters.min && filters.max && +filters.min > +filters.max;

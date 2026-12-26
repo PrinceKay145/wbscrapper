@@ -54,6 +54,18 @@ export function filterProducts(products: Product[], filters: typeof emptyFilters
   );
 }
 
+// Keep only the last selection for this snapshot, never a cache of search strings.
+export function createProductSelector(products: Product[]) {
+  let previous = products;
+  return (filters: typeof emptyFilters) => {
+    const matches = filterProducts(products, filters);
+    if (matches.length !== previous.length || matches.some((p, i) => p !== previous[i])) {
+      previous = matches;
+    }
+    return previous;
+  };
+}
+
 export function sortProducts(products: Product[], { column, descending }: Sort) {
   const value = (p: Product) => column === 'discount' ? discount(p) : p[column];
   return [...products].sort((a, b) => {
