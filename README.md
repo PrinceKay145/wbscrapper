@@ -16,6 +16,18 @@ A full-stack web application for analyzing Wildberries products with scraping ca
 - 📱 **Responsive UI** - Modern interface with Russian localization
 - 🚀 **REST API** - Auto-generated documentation with Swagger
 
+## Local demo (synthetic data only)
+
+With dependencies installed, run `cd frontend && REACT_APP_DEMO=true npm start`. No backend is needed. Demo additions stay in memory until reload. Without this flag the app reads the API, and submitting a category initiates an actual import. Search, filters and sorting use the last loaded snapshot. Refresh explicitly for newer data.
+
+Offline checks from the project root, with frontend and backend dependencies installed
+
+```sh
+(cd frontend && CI=true npm test -- --watchAll=false --runInBand)
+(cd frontend && REACT_APP_DEMO=true npm run build)
+(cd backend && python -m unittest -v)
+```
+
 ## Quick Start
 
 ### Prerequisites
@@ -33,7 +45,7 @@ cd WBScrapper
 ### 2. Start Backend + Database
 
 ```bash
-docker-compose up
+docker compose -f backend/docker-compose.yml up
 ```
 
 ### 3. Start Frontend
@@ -53,7 +65,7 @@ npm start
 
 ```bash
 # Scrape products
-POST /api/scrape/ {"category": "smartphones"}
+POST /api/scrape/?category=smartphones
 
 # Get filtered products
 GET /api/products/?min_price=5000&min_rating=4.0&sort_by=price
@@ -66,10 +78,10 @@ GET /api/products/stats/
 
 ```
 WBScrapper/
-├── docker-compose.yml     # Backend + DB orchestration
 ├── backend/               # FastAPI + PostgreSQL
 │   ├── main.py           # API application
-│   ├── scraper.py        # Wildberries scraper
+│   ├── docker-compose.yml
+│   ├── scrapper.py        # Wildberries scraper
 │   └── models.py         # Database models
 └── frontend/             # React + TypeScript
     ├── src/App.tsx       # Main component
@@ -94,6 +106,10 @@ WBScrapper/
 - 📱 **Отзывчивый интерфейс** - Современный дизайн с русской локализацией
 - 🚀 **REST API** - Автогенерируемая документация через Swagger
 
+## Локальная демонстрация
+
+После установки зависимостей выполните `cd frontend && REACT_APP_DEMO=true npm start`. Данные вымышлены, подключение к API не требуется. Добавленные примеры исчезают при перезагрузке. Без этого флага приложение читает данные из API, а загрузка категории запускает настоящий импорт. Фильтры работают с последней загруженной выборкой.
+
 ## Быстрый запуск
 
 ### Требования
@@ -111,7 +127,7 @@ cd WBScrapper
 ### 2. Запуск Backend + База данных
 
 ```bash
-docker-compose up
+docker compose -f backend/docker-compose.yml up
 ```
 
 ### 3. Запуск Frontend
@@ -131,7 +147,7 @@ npm start
 
 ```bash
 # Парсинг товаров
-POST /api/scrape/ {"category": "смартфоны"}
+POST /api/scrape/?category=смартфоны
 
 # Получение отфильтрованных товаров
 GET /api/products/?min_price=5000&min_rating=4.0&sort_by=price
@@ -144,10 +160,10 @@ GET /api/products/stats/
 
 ```
 WBScrapper/
-├── docker-compose.yml     # Оркестрация Backend + БД
 ├── backend/               # FastAPI + PostgreSQL
 │   ├── main.py           # API приложение
-│   ├── scraper.py        # Парсер Wildberries
+│   ├── docker-compose.yml
+│   ├── scrapper.py        # Парсер Wildberries
 │   └── models.py         # Модели базы данных
 └── frontend/             # React + TypeScript
     ├── src/App.tsx       # Главный компонент
