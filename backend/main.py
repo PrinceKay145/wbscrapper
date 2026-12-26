@@ -34,6 +34,8 @@ async def scrape_products(category: str, db: Session = Depends(get_db)):
     """
     Scrape products from Wildberries by category/search query
     """
+    if not category.strip():
+        raise HTTPException(status_code=422, detail="Category must not be blank")
     try:
         scraper = WildberriesScrapper()
         products = await scraper.scrape_products(category, limit= 50)

@@ -28,6 +28,28 @@ class ProductTests(unittest.IsolatedAsyncioTestCase):
         self.db.add_all(products)
         self.db.commit()
 
+    async def test_blank_category_skips_the_import(self):
+        with patch("main.WildberriesScrapper") as scraper:
+            for value in ("", "   ", "\t\n"):
+                with self.subTest(value=value), self.assertRaises(HTTPException) as error:
+                    await scrape_products(value, self.db)
+                self.assertEqual(error.exception.status_code, 422)
+            scraper.assert_not_called()
+
+    async def test_http_error_does_not_materialize_the_response_body(self):
+        with patch("scrapper.aiohttp.ClientSession") as session:
+            client = session.return_value.__aenter__.return_value
+            client.get = MagicMock()
+            response = client.get.return_value.__aenter__.return_value
+            response.status = 503
+            with self.assertRaises(HTTPException) as error:
+                await scrape_products("fixture", self.db)
+            self.assertEqual(error.exception.detail, "Category import failed")
+            self.assertIn("503", str(error.exception.__cause__))
+            response.text.assert_not_awaited()
+            response.json.assert_not_awaited()
+        self.assertEqual(self.db.query(Product).count(), 0)
+
     async def test_failed_import_never_saves_fake_products(self):
         with patch("scrapper.aiohttp.ClientSession", side_effect=OSError("offline")):
             with self.assertRaises(HTTPException):
