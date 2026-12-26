@@ -1,8 +1,6 @@
 import asyncio
-from itertools import product
 import aiohttp
 import json
-import random
 from typing import List, Dict
 from urllib.parse import quote
 
@@ -89,7 +87,6 @@ class WildberriesScrapper:
                                     
                         except json.JSONDecodeError as je:
                             print(f"Failed to decode JSON response: {je}")
-                            print(f"Response content: {text_response[:500]}...")
                             raise Exception("Failed to decode API response as JSON")
                                 
                 except asyncio.TimeoutError:
@@ -101,8 +98,7 @@ class WildberriesScrapper:
 
         except Exception as e:
             print(f"Scraping error: {str(e)}")
-            print("Falling back to mock data...")
-            products = self._generate_mock_data(query, limit)
+            raise
         
         return products[:limit]
 
@@ -142,30 +138,3 @@ class WildberriesScrapper:
             print(f"Error parsing product: {e}")
             print(f"Problematic item: {item}")
             return None
-
-    def _generate_mock_data(self, query: str, limit: int) -> List[Dict]:
-        """
-        Generate mock data for testing when scrapping fails
-        """
-        import random
-
-        mock_products = []
-        product_names = [
-            f"{query} Товар №{i}"
-            for i in range(1, 6)
-            for variant in ["", "Премиум ", "Бюджетный ", "Профессиональный ", "Домашний "]
-        ]
-
-        for i in range(min(limit, 20)):
-            base_price = random.uniform(1000, 50000)
-            discount = random.uniform(0, 30)
-            discount_price = base_price * (1 - discount/100)
-            mock_products.append({
-                'name': random.choice(product_names).format(query=query),
-                'price': round(base_price, 2),
-                'discount_price': round(discount_price, 2),
-                'rating': round(random.uniform(3.0, 5.0), 1),
-                'reviews_count': random.randint(10, 1000)
-            })
-        
-        return mock_products

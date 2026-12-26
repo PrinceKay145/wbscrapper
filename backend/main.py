@@ -6,7 +6,6 @@ import uvicorn
 from database import get_db, create_tables
 from models import Product, ProductResponse
 from scrapper import WildberriesScrapper
-import asyncio
 
 app = FastAPI(title="Product Analytics API", version='1.0.0')
 
@@ -52,7 +51,7 @@ async def scrape_products(category: str, db: Session = Depends(get_db)):
         db.commit()
         return {"message": f"Scrapped and saved {saved_count} new products", "total_scrapped": len(products)}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Scraping error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Category import failed") from e
 
 @app.get("/api/products/", response_model=List[ProductResponse])
 async def get_products(
@@ -75,7 +74,7 @@ async def get_products(
     if max_price is not None:
         query = query.filter(Product.price <= max_price)
     if min_rating is not None:
-        quer=query.filter(Product.rating >= min_rating)
+        query = query.filter(Product.rating >= min_rating)
     if min_reviews is not None:
         query = query.filter(Product.reviews_count >= min_reviews)
 
@@ -95,29 +94,33 @@ async def get_products_stats(db: Session = Depends(get_db)):
     """
     Get statistics for products (for charts)
     """
-    product=db.query(Product).all()
+    products = db.query(Product.name, Product.price, Product.discount_price, Product.rating).all()
 
     if not products:
         return {"price_distribution": [], "discount_vs_rating":[]}
 
-    #Price distribution (histogram data)
-    prices = [p.prices for p in products if p.price]
-    min_price = min(prices) if prices else 0
-    max_price = max(prices) if prices else 0
-    
-    #create price ranges
+    prices = [p.price for p in products if p.price is not None and p.price > 0]
     price_ranges = []
-    if max_price > min_price:
-        step = (max_price - min_price) /10
-        for i in range(10):
-            range_start = min_price + (i * step)
-            range_end = min_price + ((i+1)* step)
-            count=len([p for p in prices if range_start <= p < range_end])
+    if prices:
+        low, high = min(prices), max(prices)
+        first = round(low * 100)
+        span = round(high * 100) - first
+        size = min(10, span + 1)
+        counts = [0] * size
+        for price in prices:
+            # Include the upper endpoint in the last bin, even for a single price.
+            offset = round(price * 100) - first
+            index = min(offset * size // span, size - 1) if span else 0
+            counts[index] += 1
+
+        for i, count in enumerate(counts):
+            start = (first + (i * span + size - 1) // size) / 100
+            end = high if i == size - 1 else (first + ((i + 1) * span - 1) // size) / 100
             price_ranges.append({
-                "range":f"{range_start:.0f}-{range_end:.0f}",
-                "count":count,
-                "range_start":range_start,
-                "range_end":range_end,
+                "range": f"{start:.2f}-{end:.2f}",
+                "count": count,
+                "range_start": start,
+                "range_end": end,
             })
 
     #Discount vs rating data
