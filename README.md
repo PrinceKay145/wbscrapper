@@ -24,9 +24,24 @@ Offline checks from the project root, with frontend and backend dependencies ins
 
 ```sh
 (cd frontend && CI=true npm test -- --watchAll=false --runInBand)
-(cd frontend && REACT_APP_DEMO=true npm run build)
+(cd frontend && REACT_APP_DEMO=true GENERATE_SOURCEMAP=false npm run build)
 (cd backend && python -m unittest -v)
 ```
+
+The demo build skips source maps to reduce build work and output size. Omit `GENERATE_SOURCEMAP=false` for source-level debugging. The regular production build is unchanged.
+
+### Keep local Python environments outside the reload directory
+
+Compose mounts `backend/` at `/app`. Uvicorn watches Python files there, including any virtual environment under `backend/`. For local tests, create the environment at the project root instead. From the repository root on macOS or Linux, run
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+(cd backend && python -m unittest -v)
+```
+
+If you already have an environment inside `backend/`, activating a new one alone leaves the old files in the watched tree. Verify the replacement before retiring the old environment. Compose alone needs no host Python environment.
 
 ## Quick Start
 
@@ -109,6 +124,8 @@ WBScrapper/
 ## Локальная демонстрация
 
 После установки зависимостей выполните `cd frontend && REACT_APP_DEMO=true npm start`. Данные вымышлены, подключение к API не требуется. Добавленные примеры исчезают при перезагрузке. Без этого флага приложение читает данные из API, а загрузка категории запускает настоящий импорт. Фильтры работают с последней загруженной выборкой.
+
+Для локальных тестов создавайте виртуальное окружение Python в корне проекта, вне `backend/`. Иначе Uvicorn при автоперезагрузке проверяет и файлы окружения. Для пробной сборки можно отключить карты исходного кода командой `cd frontend && REACT_APP_DEMO=true GENERATE_SOURCEMAP=false npm run build`. Для отладки оставьте карты включёнными.
 
 ## Быстрый запуск
 
