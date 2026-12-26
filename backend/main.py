@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import Optional, List
 import uvicorn
@@ -66,7 +67,11 @@ async def get_products(
     """
     Get products from database with filtering and sorting
     """
-    query=db.query(Product)
+    # The response only needs values. Avoid tracking a Product instance per row.
+    query = select(
+        Product.id, Product.name, Product.price, Product.discount_price,
+        Product.rating, Product.reviews_count, Product.created_at,
+    )
 
     #Apply filters
     if min_price is not None:
@@ -86,8 +91,7 @@ async def get_products(
         else:
             query = query.order_by(column.asc())
     
-    products = query.all()
-    return products
+    return db.execute(query).mappings().all()
 
 @app.get("/api/products/stats/")
 async def get_products_stats(db: Session = Depends(get_db)):
