@@ -45,21 +45,15 @@ class WildberriesScrapper:
                     'suppressSpellcheck': 'false',
                 }
 
-                print(f"Making request to Wildberries API with params: {params}")
-                
                 try:
                     async with session.get(self.base_url, params=params, timeout=10) as response:
                         print(f"Response status: {response.status}")
-                        print(f"Response headers: {dict(response.headers)}")
                         
                         if response.status != 200:
-                            error_text = await response.text()
-                            print(f"API Error: {error_text}")
                             raise Exception(f"API returned status {response.status}")
                         
                         # Get content type and handle response accordingly
                         content_type = response.headers.get('Content-Type', '').lower()
-                        print(f"Content-Type: {content_type}")
                         
                         try:
                             if 'application/json' in content_type:
@@ -67,11 +61,9 @@ class WildberriesScrapper:
                             else:
                                 # If not JSON, try to parse as text first
                                 text_response = await response.text()
-                                print(f"Raw response (first 500 chars): {text_response[:500]}")
                                 data = json.loads(text_response)
                             
                             if not isinstance(data, dict) or 'data' not in data or 'products' not in data['data']:
-                                print(f"Unexpected API response format: {data}")
                                 raise Exception("Unexpected API response format")
                                 
                             for item in data['data']['products']:
@@ -82,22 +74,19 @@ class WildberriesScrapper:
                                         if len(products) >= limit:
                                             break
                                 except Exception as e:
-                                    print(f"Error parsing product: {e}")
+                                    print(f"Product skipped: {type(e).__name__}")
                                     continue
                                     
-                        except json.JSONDecodeError as je:
-                            print(f"Failed to decode JSON response: {je}")
+                        except json.JSONDecodeError:
                             raise Exception("Failed to decode API response as JSON")
                                 
                 except asyncio.TimeoutError:
-                    print("Request to Wildberries API timed out")
                     raise Exception("Request to Wildberries API timed out")
                 except aiohttp.ClientError as e:
-                    print(f"Network error while accessing Wildberries API: {str(e)}")
                     raise Exception(f"Network error: {str(e)}")
 
         except Exception as e:
-            print(f"Scraping error: {str(e)}")
+            print(f"Scraping error: {type(e).__name__}")
             raise
         
         return products[:limit]
@@ -135,6 +124,5 @@ class WildberriesScrapper:
             }
             
         except Exception as e:
-            print(f"Error parsing product: {e}")
-            print(f"Problematic item: {item}")
+            print(f"Product skipped: {type(e).__name__}")
             return None
