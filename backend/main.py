@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import Optional, List
 import uvicorn
@@ -38,16 +39,20 @@ async def scrape_products(category: str, db: Session = Depends(get_db)):
         scraper = WildberriesScrapper()
         products = await scraper.scrape_products(category, limit= 50)
 
-        #Save products to database
-        
-        saved_count = 0
-        for product_data in products:
-            #Check if product already exists
-            existing = db.query(Product).filter(Product.name == product_data['name']).first()
-            if not existing:
-                product = Product(**product_data)
-                db.add(product)
-                saved_count+=1
+        # Keep the first occurrence in the batch and leave saved products unchanged.
+        pending = {}
+        for row in products:
+            name = row.get("name")
+            if isinstance(name, str) and name.strip():
+                pending.setdefault(name, row)
+        if products and not pending:
+            raise ValueError("No valid product names")
+        if pending:
+            query = select(Product.name).where(Product.name.in_(pending.keys()))
+            for name in db.scalars(query):
+                pending.pop(name, None)
+        saved_count = len(pending)
+        db.add_all(Product(**row) for row in pending.values())
         db.commit()
         return {"message": f"Scrapped and saved {saved_count} new products", "total_scrapped": len(products)}
     except Exception as e:

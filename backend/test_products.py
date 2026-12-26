@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from fastapi import HTTPException
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 
 from models import Base, Product
@@ -47,6 +47,40 @@ class ProductTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(error.exception.detail, "Category import failed")
         self.assertRegex(str(error.exception.__cause__), "Failed to decode API response")
         self.assertEqual(self.db.query(Product).count(), 0)
+
+    async def test_one_lookup_preserves_first_occurrence_and_existing_data(self):
+        self.seed(Product(name="existing", price=42))
+        items = [{"name": "existing", "price": 5}, {"name": "new", "price": 7},
+                 {"name": "new", "price": 10}, {"name": "NEW", "price": 12}]
+        items.extend({"name": str(i), "price": i} for i in range(46))
+        queries = []
+
+        @event.listens_for(self.db.get_bind(), "before_cursor_execute")
+        def record_selects(conn, cursor, statement, *args):
+            if statement.lstrip().upper().startswith("SELECT"):
+                queries.append(statement)
+
+        with patch("main.WildberriesScrapper.scrape_products", return_value=items):
+            result = await scrape_products("fixture", self.db)
+            self.assertEqual(result["total_scrapped"], 50)
+            self.assertEqual(result["message"], "Scrapped and saved 48 new products")
+            self.assertEqual(len(queries), 1)
+            again = await scrape_products("fixture", self.db)
+            self.assertEqual(again["message"], "Scrapped and saved 0 new products")
+            self.assertEqual(len(queries), 2)
+        saved = dict(self.db.query(Product.name, Product.price).all())
+        self.assertEqual(len(saved), 49)
+        self.assertEqual([saved[key] for key in ("existing", "new", "NEW")], [42, 7, 12])
+
+    async def test_batch_only_compares_nonempty_string_names(self):
+        invalid = [{"name": None}, {"name": 1}, {"name": []}, {"name": " "}]
+        with patch("main.WildberriesScrapper.scrape_products",
+                   side_effect=[[], invalid, invalid + [{"name": "1"}]]):
+            self.assertEqual((await scrape_products("empty", self.db))["total_scrapped"], 0)
+            with self.assertRaises(HTTPException):
+                await scrape_products("invalid", self.db)
+            await scrape_products("mixed", self.db)
+        self.assertEqual(self.db.query(Product.name).all(), [("1",)])
 
     async def test_kopeck_boundaries(self):
         self.seed(*(Product(name=str(i), price=10 + i / 100) for i in [0, 1, 10]))
