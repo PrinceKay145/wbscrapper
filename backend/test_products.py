@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from models import Base, Product
+from models import Base, Product, ProductResponse
 
 # main creates tables on import. Keep even that operation isolated.
 with patch.dict(os.environ, DATABASE_URL="sqlite://"):
@@ -63,6 +63,19 @@ class ProductTests(unittest.IsolatedAsyncioTestCase):
                                   min_price=25, max_price=50,
                                   sort_by="price", sort_order="desc")
         self.assertEqual([p.name for p in data], ["c", "b"])
+
+    async def test_snapshot_serializes_without_tracking_product_instances(self):
+        self.seed(Product(name="A", price=9.99, discount_price=8, reviews_count=0))
+        self.db.expunge_all()
+        rows = await get_products(self.db, None, None, None, None, "name", "asc")
+        self.assertEqual(len(self.db.identity_map), 0)
+        item, = rows
+        data = ProductResponse.model_validate(item).model_dump(mode="json")
+        self.assertEqual(data["id"], 1)
+        self.assertTrue(data["created_at"])
+        self.assertEqual({k: v for k, v in data.items() if k not in ("id", "created_at")},
+                         {"name": "A", "price": 9.99, "discount_price": 8,
+                          "rating": None, "reviews_count": 0})
 
     async def test_empty(self):
         self.assertEqual(await get_products_stats(self.db),
